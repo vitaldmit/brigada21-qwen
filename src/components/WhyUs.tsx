@@ -56,7 +56,7 @@ export default function WhyUs() {
         <div className="lg:sticky lg:top-28 lg:self-start">
           <Reveal>
             <SectionHead
-              no="03"
+              no="04"
               kicker="почему обращаются к нам"
               title={
                 <>

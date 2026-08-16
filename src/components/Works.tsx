@@ -81,7 +81,7 @@ export default function Works() {
         <Reveal>
           <SectionHead
             dark
-            no="04"
+            no="03"
             kicker="виды работ"
             title={
               <>

@@ -21,8 +21,8 @@ export default function App() {
           <Ticker />
           <Services />
           <Process />
-          <WhyUs />
           <Works />
+          <WhyUs />
           <Cta />
           <Contacts />
         </main>
