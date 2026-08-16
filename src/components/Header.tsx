@@ -24,25 +24,35 @@ export default function Header() {
   }, []);
 
   /* Подсветка активного раздела при прокрутке.
-     Детерминированный расчёт: активной считается последняя по порядку секция,
-     верхний край которой поднялся выше «якорной линии» под шапкой. */
+     Детерминированный расчёт: активной считается последняя секция
+     (в порядке следования на странице), чей верх поднялся выше
+     «якорной линии» под шапкой. Порядок пунктов меню и порядок секций
+     на странице отличаются, поэтому секции сортируются по фактической
+     позиции в документе. */
   useEffect(() => {
     let raf = 0;
     const compute = () => {
       raf = 0;
-      const anchor = window.scrollY + 130; // линия чуть ниже фиксированной шапки
-      let current = NAV[0].id;
-      for (const item of NAV) {
+      const scrollY = window.scrollY || document.documentElement.scrollTop;
+      const anchor = scrollY + 130; // линия чуть ниже фиксированной шапки
+
+      const sections = NAV.map((item) => {
         const el = document.getElementById(item.id);
-        if (!el) continue;
-        if (el.getBoundingClientRect().top + window.scrollY <= anchor) {
-          current = item.id;
-        }
+        return el
+          ? { id: item.id, top: el.getBoundingClientRect().top + scrollY }
+          : null;
+      }).filter((x): x is { id: string; top: number } => Boolean(x));
+
+      sections.sort((a, b) => a.top - b.top);
+
+      let current = NAV[0].id;
+      for (const section of sections) {
+        if (section.top <= anchor) current = section.id;
       }
-      // В самом низу страницы (футер) закрепляем последний раздел
+      // В самом низу страницы (футер) закрепляем нижнюю секцию
       const doc = document.documentElement;
-      if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4) {
-        current = NAV[NAV.length - 1].id;
+      if (scrollY + window.innerHeight >= doc.scrollHeight - 4 && sections.length > 0) {
+        current = sections[sections.length - 1].id;
       }
       setActive(current);
     };
