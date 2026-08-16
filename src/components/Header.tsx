@@ -23,22 +23,40 @@ export default function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  /* Подсветка активного раздела при прокрутке */
+  /* Подсветка активного раздела при прокрутке.
+     Детерминированный расчёт: активной считается последняя по порядку секция,
+     верхний край которой поднялся выше «якорной линии» под шапкой. */
   useEffect(() => {
-    const ids = NAV.map((n) => n.id);
-    const sections = ids
-      .map((id) => document.getElementById(id))
-      .filter((el): el is HTMLElement => Boolean(el));
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActive(entry.target.id);
-        });
-      },
-      { rootMargin: "-38% 0px -55% 0px" },
-    );
-    sections.forEach((s) => io.observe(s));
-    return () => io.disconnect();
+    let raf = 0;
+    const compute = () => {
+      raf = 0;
+      const anchor = window.scrollY + 130; // линия чуть ниже фиксированной шапки
+      let current = NAV[0].id;
+      for (const item of NAV) {
+        const el = document.getElementById(item.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top + window.scrollY <= anchor) {
+          current = item.id;
+        }
+      }
+      // В самом низу страницы (футер) закрепляем последний раздел
+      const doc = document.documentElement;
+      if (window.scrollY + window.innerHeight >= doc.scrollHeight - 4) {
+        current = NAV[NAV.length - 1].id;
+      }
+      setActive(current);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(compute);
+    };
+    compute();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   return (
